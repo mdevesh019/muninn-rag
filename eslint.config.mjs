@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Learning-track experiments (learning/labs/README.md), never part of the app.
+    "learning/**",
   ]),
 ]);
 

@@ -9,6 +9,10 @@ Muninn RAG: a Next.js RAG app over 8 SEC 10-K filings (GOOGL, META, AMZN, TSLA; 
 1. [PLAN.md](PLAN.md): the design. It's the source of truth.
 2. [plans/c1.md](plans/c1.md): the current checkpoint's tasks. **Follow its session protocol**: do one task at a time, stay within its Scope, run its Check, and wait for the user's review.
 
+## Learning track
+
+`learning/` is a separate track for learning RAG concepts from first principles. Its protocol is in [learning/CURRICULUM.md](learning/CURRICULUM.md). Implementation sessions don't read or change it, and learning sessions don't change app code. It's excluded from `tsconfig.json` and ESLint.
+
 ## Rules
 
 - **`src/core` never imports `src/domains`.** Domains depend on core, never the reverse. Core sees a domain only through the `DomainConfig` interface (PLAN.md §2). An ESLint rule enforces this from T5.
@@ -29,6 +33,7 @@ Add a row whenever a task adds a command.
 | `pnpm typecheck` | `next typegen && tsc --noEmit`. Typegen comes first because Next 16's global route types (`LayoutProps`, `PageProps`, `RouteContext`) live in gitignored `.next/types`. | T1 |
 | `cd scripts/export_10k && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt` | One-time Python venv for the 10-K export (Homebrew Python 3.14, `edgartools==5.59.1`). | T3 |
 | `python inspect_filing.py <TICKER> <FY>` | (in `scripts/export_10k`, venv active; reads `SEC_USER_AGENT` from the env, else from `.env.local`) Spike: prints one 10-K's Item 1A subheading candidates, section keys and lengths, first Item 7/8 table, and filing metadata. Not `inspect.py`: that name shadows the stdlib module. | T3 |
+| `pnpm dlx tsx learning/labs/<file>.mts` | Runs a learning-track lab (see `learning/labs/README.md`). Add `--env-file=.env.local` for labs that need an API key. | Learning |
 
 ## Conventions
 
