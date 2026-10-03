@@ -1,2 +1,43 @@
 # CLAUDE
 
+## Project
+
+Muninn RAG: a Next.js RAG app over 8 SEC 10-K filings (GOOGL, META, AMZN, TSLA; FY2024 and FY2025) that shows why an answer is right or wrong, and proves with evals which techniques improve it.
+
+## Read first
+
+1. [PLAN.md](PLAN.md): the design. It's the source of truth.
+2. [plans/c1.md](plans/c1.md): the current checkpoint's tasks. **Follow its session protocol**: do one task at a time, stay within its Scope, run its Check, and wait for the user's review.
+
+## Rules
+
+- **`src/core` never imports `src/domains`.** Domains depend on core, never the reverse. Core sees a domain only through the `DomainConfig` interface (PLAN.md §2). An ESLint rule enforces this from T5.
+- **Python lives only in `scripts/export_10k/`.** It's a one-time offline export to `data/exported/`. The app, the deploy, CI and evals never run Python.
+- **Local and hosted differ only by env vars** (PLAN.md §6.1). Only `src/core/env.ts` reads `process.env` (from T6).
+- **Don't change the design without asking.** If PLAN.md is wrong or incomplete, stop and tell the user.
+- **companyfacts rule (C2):** select XBRL values by period start/end dates or `frame`, **never by `fy`**. `fy` is the fiscal year of the filing that reported the value, so a FY2025 10-K repeats FY2024 values with `fy=2025`.
+
+## Commands
+
+Add a row whenever a task adds a command.
+
+| Command | What it does | Added in |
+|---|---|---|
+| `pnpm dev` | Next.js dev server (Turbopack) on http://localhost:3000 | T1 |
+| `pnpm build` | Production build | T1 |
+| `pnpm lint` | ESLint (flat config in `eslint.config.mjs`) | T1 |
+| `pnpm typecheck` | `next typegen && tsc --noEmit`. Typegen comes first because Next 16's global route types (`LayoutProps`, `PageProps`, `RouteContext`) live in gitignored `.next/types`. | T1 |
+
+## Conventions
+
+- **pnpm** only (version pinned in `packageManager`). Node ≥ 20.9 (`.nvmrc`).
+- **Strict TypeScript.** `@/*` maps to `./src/*`.
+- **Vitest** for tests (from T5).
+- **File locations** follow PLAN.md §2.
+- **Next.js 16** APIs differ from older versions. Check the bundled docs in `node_modules/next/dist/docs/` rather than relying on memory.
+
+## Data
+
+- `data/exported/` is **committed**. It's the only thing passed from Python to TypeScript.
+- `.cache/` (embedding cache) and `data/parsed/` (readable parse dumps) are **gitignored**.
+- Secrets go in `.env.local` (gitignored). `.env.example` is committed.
