@@ -31,6 +31,8 @@ Add a row whenever a task adds a command.
 | `pnpm build` | Production build | T1 |
 | `pnpm lint` | ESLint (flat config in `eslint.config.mjs`) | T1 |
 | `pnpm typecheck` | `next typegen && tsc --noEmit`. Typegen comes first because Next 16's global route types (`LayoutProps`, `PageProps`, `RouteContext`) live in gitignored `.next/types`. | T1 |
+| `pnpm test` | Vitest, single run (`vitest run`). Takes file filters, e.g. `pnpm test src/core/env`. Includes the core/domains boundary test. | T5 |
+| `pnpm test:watch` | Vitest in watch mode | T5 |
 | `cd scripts/export_10k && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt` | One-time Python venv for the 10-K export (Homebrew Python 3.14, `edgartools==5.59.1`). | T3 |
 | `python inspect_filing.py <TICKER> <FY>` | (in `scripts/export_10k`, venv active; reads `SEC_USER_AGENT` from the env, else from `.env.local`) Spike: prints one 10-K's Item 1A subheading candidates, section keys and lengths, first Item 7/8 table, and filing metadata. Not `inspect.py`: that name shadows the stdlib module. | T3 |
 | `python export.py` | (in `scripts/export_10k`, venv active, `SEC_USER_AGENT` as above) Downloads the 8 filings and writes `data/exported/<ticker>-fy<year>.json` (Items 1, 1A, 7, 8 as text/table blocks). Deterministic; commit the output. | T4 |
