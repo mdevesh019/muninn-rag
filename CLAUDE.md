@@ -37,6 +37,8 @@ Add a row whenever a task adds a command.
 | `python inspect_filing.py <TICKER> <FY>` | (in `scripts/export_10k`, venv active; reads `SEC_USER_AGENT` from the env, else from `.env.local`) Spike: prints one 10-K's Item 1A subheading candidates, section keys and lengths, first Item 7/8 table, and filing metadata. Not `inspect.py`: that name shadows the stdlib module. | T3 |
 | `python export.py` | (in `scripts/export_10k`, venv active, `SEC_USER_AGENT` as above) Downloads the 8 filings and writes `data/exported/<ticker>-fy<year>.json` (Items 1, 1A, 7, 8 as text/table blocks). Deterministic; commit the output. | T4 |
 | `python export.py --report` | (same place) Reads the exported JSON back and prints one row per filing: 1A subheading candidates, extraction, items, chars per item, tables, tables without units. | T4 |
+| `docker compose up -d db` | Starts local Postgres 17 + pgvector (`pgvector/pgvector:pg17`) on `localhost:5432`, user/password/db `rag`, data in the `pgdata` volume. Needs Docker Desktop running. | T7 |
+| `docker compose down` | Stops and removes the containers. Data survives in `pgdata`; add `-v` to wipe it. | T7 |
 | `pnpm dlx tsx learning/labs/<file>.mts` | Runs a learning-track lab (see `learning/labs/README.md`). Add `--env-file=.env.local` for labs that need an API key. | Learning |
 
 ## Conventions
