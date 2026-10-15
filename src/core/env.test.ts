@@ -39,6 +39,12 @@ describe("parseEnv", () => {
     expect(message).toContain("LLM_MODEL: is required");
   });
 
+  it("reports a missing EMBEDDING_DIM as required", () => {
+    expect(errorOf({ ...valid, EMBEDDING_DIM: undefined })).toContain(
+      "EMBEDDING_DIM: is required",
+    );
+  });
+
   it("requires all three Langfuse variables or none", () => {
     const message = errorOf({ ...valid, LANGFUSE_PUBLIC_KEY: "pk-lf-test" });
     expect(message).toContain("set all three or none");

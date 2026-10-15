@@ -39,6 +39,9 @@ Add a row whenever a task adds a command.
 | `python export.py --report` | (same place) Reads the exported JSON back and prints one row per filing: 1A subheading candidates, extraction, items, chars per item, tables, tables without units. | T4 |
 | `docker compose up -d db` | Starts local Postgres 17 + pgvector (`pgvector/pgvector:pg17`) on `localhost:5432`, user/password/db `rag`, data in the `pgdata` volume. Needs Docker Desktop running. | T7 |
 | `docker compose down` | Stops and removes the containers. Data survives in `pgdata`; add `-v` to wipe it. | T7 |
+| `pnpm db:generate` | drizzle-kit: diffs `src/core/db/schema.ts` against `drizzle/meta` and writes a new SQL migration to `drizzle/`. `pnpm db:generate --custom --name <name>` makes an empty one for SQL Drizzle can't express (e.g. `0000_enable_pgvector.sql`). Loads `.env.local` if present and needs the full `getEnv()` set. | T8 |
+| `pnpm db:migrate` | drizzle-kit: applies pending migrations in `drizzle/` to `DATABASE_URL`. Re-running is a no-op (tracked in `drizzle.__drizzle_migrations`). Same env loading as `db:generate`. | T8 |
+| `pnpm test:db` | Vitest on `src/**/*.int.test.ts` only (`vitest.int.config.mts`) against `DATABASE_URL`. Needs Docker running and `pnpm db:migrate` first. Each test rolls back its transaction. `pnpm test` skips these files. | T8 |
 | `pnpm dlx tsx learning/labs/<file>.mts` | Runs a learning-track lab (see `learning/labs/README.md`). Add `--env-file=.env.local` for labs that need an API key. | Learning |
 
 ## Conventions

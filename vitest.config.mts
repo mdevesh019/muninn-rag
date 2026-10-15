@@ -8,6 +8,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    exclude: ["**/node_modules/**", "**/.next/**", "learning/**"],
+    // Integration tests need Docker; they run via `pnpm test:db` (vitest.int.config.mts).
+    exclude: ["**/node_modules/**", "**/.next/**", "learning/**", "**/*.int.test.ts"],
   },
 });

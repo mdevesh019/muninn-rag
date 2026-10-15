@@ -15,7 +15,8 @@ const schema = z.object({
   LLM_MODEL: z.string(required),
 
   EMBEDDING_MODEL: z.string(required),
-  EMBEDDING_DIM: z.coerce.number(required).int().positive(),
+  // String first: z.coerce turns a missing value into NaN, which would hide "is required".
+  EMBEDDING_DIM: z.string(required).pipe(z.coerce.number<string>().int().positive()),
 
   GOOGLE_GENERATIVE_AI_API_KEY: z.string(required),
 
