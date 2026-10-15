@@ -1,0 +1,23 @@
+{
+  "company": "TSLA",
+  "cik": "0001318605",
+  "fiscalYear": 2025,
+  "periodOfReport": "2025-12-31",
+  "accession": "0001628280-26-003952",
+  "filedAt": "2026-01-29",
+  "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+  "edgartoolsVersion": "5.59.1",
+  "extraction": "full_document",
+  "items": [
+    {
+      "item": null,
+      "title": "Full document",
+      "blocks": [
+        { "type": "text", "markdown": "**PART I**\n\n**ITEM 1\\. BUSINESS**\n\nTesla designs, develops, manufactures and sells electric vehicles." },
+        { "type": "table", "markdown": "| | 2025 | 2024 |\n| --- | --- | --- |\n| Total revenues | 1 | 2 |", "units": "in millions" },
+        { "type": "table", "markdown": "| Page | Item |\n| --- | --- |", "units": null }
+      ]
+    }
+  ],
+  "issues": ["part_i_item_1a: shorter than 2,000 characters (hand-built fixture)"]
+}
