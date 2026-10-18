@@ -6,3 +6,12 @@ import { secDomain } from "./sec-10k";
 export const registry: Record<string, DomainConfig> = {
   "sec-10k": secDomain,
 };
+
+/** The domain registered as `id`; throws a readable error listing the known ids. */
+export function getDomain(id: string): DomainConfig {
+  const domain = registry[id];
+  if (!domain) {
+    throw new Error(`Unknown domain "${id}". Known domains: ${Object.keys(registry).join(", ")}`);
+  }
+  return domain;
+}

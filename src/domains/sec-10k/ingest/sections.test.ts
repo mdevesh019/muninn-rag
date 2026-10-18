@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Ticker } from "../config";
 import { discover, load, type SecDoc } from "./load";
+import { stripPageFurniture } from "./page-furniture";
 import { splitRiskFactors, unescapeMarkdown } from "./risk-factors";
 import { itemText, toSections, type SecSection } from "./sections";
 
@@ -31,9 +32,9 @@ describe("toSections on the 8 exported filings", () => {
     }
   });
 
-  it("joining the Item 1A sections reproduces Item 1A exactly", () => {
+  it("joining the Item 1A sections reproduces Item 1A (without page furniture) exactly", () => {
     for (const { id, doc, sections } of docs) {
-      const original = itemText(doc.data.items.find((i) => i.item === "1A")!);
+      const original = itemText(stripPageFurniture(doc.data.items.find((i) => i.item === "1A")!));
       const rejoined = ofItem(sections, "1A")
         .map((s) => s.text)
         .join("\n\n");
@@ -61,7 +62,7 @@ describe("toSections on the 8 exported filings", () => {
         expect(rest, id).toHaveLength(0);
         expect(section.path).toEqual([`Item ${item}`]);
         expect(section.title).toBe(exported.title);
-        expect(section.text === itemText(exported), `${id} Item ${item}`).toBe(true);
+        expect(section.text === itemText(stripPageFurniture(exported)), `${id} Item ${item}`).toBe(true);
       }
     }
   });
@@ -115,10 +116,10 @@ describe("toSections on the 8 exported filings", () => {
     }
   });
 
-  it("keeps whole-item blocks identical to the export", () => {
+  it("keeps whole-item blocks identical to the export, minus page furniture", () => {
     const { doc, sections } = docs.find((d) => d.id === "meta-fy2025")!;
     const item7 = ofItem(sections, "7")[0];
-    const exported = doc.data.items.find((i) => i.item === "7")!;
+    const exported = stripPageFurniture(doc.data.items.find((i) => i.item === "7")!);
     expect(item7.blocks.map((b) => item7.text.slice(b.start, b.end))).toEqual(exported.blocks.map((b) => b.markdown));
     const table = item7.blocks.find((b) => b.type === "table")!;
     expect(table).toHaveProperty("units");

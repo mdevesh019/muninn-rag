@@ -3,11 +3,13 @@ import type { SectionDraft } from "@/core/domain";
 import type { Item } from "../config";
 import type { ExportedItem } from "./export-schema";
 import type { SecDoc } from "./load";
+import { stripPageFurniture } from "./page-furniture";
 import { SECTION_SEPARATOR, splitRiskFactors } from "./risk-factors";
 
 // Sections (PLAN.md §4 `sections`): what the source viewer renders and what
 // chunks point into. Items 1, 7 and 8 are one section each; Item 1A is split
 // per risk factor; a full_document fallback is one section with no item.
+// Page furniture is stripped from each item first (page-furniture.ts).
 
 /** One export block, located by offsets into `SecSection.text` (end exclusive). */
 export type SectionBlock =
@@ -26,7 +28,7 @@ export interface SecSection extends SectionDraft {
   blocks: SectionBlock[];
 }
 
-/** The item's text, as every section's `text` is built: blocks joined with "\n\n". */
+/** The item's text, as every section's `text` is built: blocks joined with "\n\n". Sections use the stripped item. */
 export function itemText(item: ExportedItem): string {
   return item.blocks.map((b) => b.markdown).join(SECTION_SEPARATOR);
 }
@@ -73,7 +75,10 @@ function itemSections(item: ExportedItem): Draft[] {
   }));
 }
 
-/** Turns a loaded filing into ordered sections, items in export order. */
+/** Turns a loaded filing into ordered sections, items in export order, without page furniture. */
 export function toSections(doc: SecDoc): SecSection[] {
-  return doc.data.items.flatMap(itemSections).map((s, ordinal) => ({ ordinal, ...s }));
+  return doc.data.items
+    .map(stripPageFurniture)
+    .flatMap(itemSections)
+    .map((s, ordinal) => ({ ordinal, ...s }));
 }

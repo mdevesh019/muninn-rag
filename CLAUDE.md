@@ -42,6 +42,7 @@ Add a row whenever a task adds a command.
 | `pnpm db:generate` | drizzle-kit: diffs `src/core/db/schema.ts` against `drizzle/meta` and writes a new SQL migration to `drizzle/`. `pnpm db:generate --custom --name <name>` makes an empty one for SQL Drizzle can't express (e.g. `0000_enable_pgvector.sql`). Loads `.env.local` if present and needs the full `getEnv()` set. | T8 |
 | `pnpm db:migrate` | drizzle-kit: applies pending migrations in `drizzle/` to `DATABASE_URL`. Re-running is a no-op (tracked in `drizzle.__drizzle_migrations`). Same env loading as `db:generate`. | T8 |
 | `pnpm test:db` | Vitest on `src/**/*.int.test.ts` only (`vitest.int.config.mts`) against `DATABASE_URL`. Needs Docker running and `pnpm db:migrate` first. Each test rolls back its transaction. `pnpm test` skips these files. | T8 |
+| `pnpm ingest --domain sec-10k --dry-run` | Loads and chunks every source with no database, API calls or env vars needed. Prints the parse report (one row per filing: extraction, items, sections, tables, tables without units, chunks, token p50/p95/max, plus text/table max) and writes readable dumps to `data/parsed/<id>.md`. Without `--dry-run` it exits with an error until T14. `--domain` is a key in `src/domains/registry.ts`. | T12 |
 | `pnpm dlx tsx learning/labs/<file>.mts` | Runs a learning-track lab (see `learning/labs/README.md`). Add `--env-file=.env.local` for labs that need an API key. | Learning |
 
 ## Conventions

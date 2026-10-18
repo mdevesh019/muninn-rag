@@ -21,7 +21,6 @@ exports[`chunkDoc on the 8 exported filings > snapshots the context headers in M
   "Meta · FY2025 10-K · Item 7 · Income Taxes",
   "Meta · FY2025 10-K · Item 7 · Valuation of Non-marketable Equity Investments",
   "Meta · FY2025 10-K · Item 7 · Family of Apps (FoA)",
-  "Meta · FY2025 10-K · Item 7 · Cost of Revenue and Operating Expenses",
   "Meta · FY2025 10-K · Item 7 · Results of Operations",
   "Meta · FY2025 10-K · Item 7 · Revenue",
   "Meta · FY2025 10-K · Item 7 · Family of Apps",
@@ -36,8 +35,8 @@ exports[`chunkDoc on the 8 exported filings > snapshots the context headers in M
   "Meta · FY2025 10-K · Item 7 · Liquidity and Capital Resources",
   "Meta · FY2025 10-K · Item 7 · Cash Provided by Operating Activities",
   "Meta · FY2025 10-K · Item 7 · Free Cash Flow",
-  "Meta · FY2025 10-K · Item 7 · Long-term Debt",
-  "Meta · FY2025 10-K · Item 7 · Taxes",
+  "Meta · FY2025 10-K · Item 7 · Material Cash Requirements",
+  "Meta · FY2025 10-K · Item 7 · Share Repurchase",
 ]
 `;
 

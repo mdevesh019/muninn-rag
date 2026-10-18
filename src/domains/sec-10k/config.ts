@@ -37,4 +37,4 @@ export const filters = z.object({
  * change (splitting rules, sizes, overlap, context headers), so a stale index
  * is easy to spot.
  */
-export const CHUNKER_VERSION = "sec-10k-v1";
+export const CHUNKER_VERSION = "sec-10k-v2";
