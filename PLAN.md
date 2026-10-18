@@ -167,8 +167,11 @@ rag-sandbox/
 interface DomainConfig {
   id: string; label: string;
   filters: z.ZodObject<any>;        // {company, fiscalYear, item}: drives rewrite, SQL filter, UI chips
-  ingest: { discover(): Promise<SourceRef[]>; load(ref: SourceRef): Promise<ParsedDoc>; chunk(doc: ParsedDoc): ChunkDraft[] };
-                                    // sec-10k: discover() lists data/exported/*.json, load() reads + zod-validates one
+  chunkerVersion: string;           // → index_meta.chunker_version
+  ingest: { discover(): Promise<SourceRef[]>; load(ref: SourceRef): Promise<ParsedDoc>;
+            chunk(doc: ParsedDoc): { sections: SectionDraft[]; chunks: ChunkDraft[] } };
+                                    // sec-10k: discover() lists data/exported/*.json, load() reads + zod-validates one;
+                                    // chunk() returns sections too (chunks point at them by sectionOrdinal)
   facts?: { load(): Promise<FactRow[]> };  // structured facts (sec-10k: XBRL companyfacts) → facts table
   contextHeader(chunk: ChunkDraft): string;
   prompts: { answer: string; rewrite: string; router: string; refusal: string };

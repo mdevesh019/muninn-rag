@@ -1,3 +1,5 @@
+import type { SectionDraft } from "@/core/domain";
+
 import type { Item } from "../config";
 import type { ExportedItem } from "./export-schema";
 import type { SecDoc } from "./load";
@@ -7,19 +9,17 @@ import { SECTION_SEPARATOR, splitRiskFactors } from "./risk-factors";
 // chunks point into. Items 1, 7 and 8 are one section each; Item 1A is split
 // per risk factor; a full_document fallback is one section with no item.
 
-/** One export block, located by offsets into `SectionDraft.text` (end exclusive). */
+/** One export block, located by offsets into `SecSection.text` (end exclusive). */
 export type SectionBlock =
   | { type: "text"; start: number; end: number }
   | { type: "table"; start: number; end: number; units: string | null };
 
-export interface SectionDraft {
-  /** Order within the document, from 0. */
-  ordinal: number;
+/** A core `SectionDraft` plus the blocks the chunker needs. */
+export interface SecSection extends SectionDraft {
   /** e.g. ["Item 7"], ["Item 1A", "Operating Risks", "We Face Intense Competition"]. */
   path: string[];
   /** The item's form title ("Risk Factors") or the risk heading. */
   title: string;
-  text: string;
   /** `{item}`, or `{}` for a full_document fallback. */
   metadata: { item?: Item };
   /** The export blocks inside this section, clipped where Item 1A was split. */
@@ -49,7 +49,7 @@ function clipBlocks(blocks: SectionBlock[], start: number, end: number): Section
     .map((b) => ({ ...b, start: Math.max(b.start, start) - start, end: Math.min(b.end, end) - start }));
 }
 
-type Draft = Omit<SectionDraft, "ordinal">;
+type Draft = Omit<SecSection, "ordinal">;
 
 function itemSections(item: ExportedItem): Draft[] {
   const text = itemText(item);
@@ -74,6 +74,6 @@ function itemSections(item: ExportedItem): Draft[] {
 }
 
 /** Turns a loaded filing into ordered sections, items in export order. */
-export function toSections(doc: SecDoc): SectionDraft[] {
+export function toSections(doc: SecDoc): SecSection[] {
   return doc.data.items.flatMap(itemSections).map((s, ordinal) => ({ ordinal, ...s }));
 }

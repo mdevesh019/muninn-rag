@@ -2,11 +2,12 @@ import { z } from "zod";
 
 // The corpus (PLAN.md §0): four December fiscal-year companies, FY2024 and FY2025.
 
+// `shortName` is what context headers and citations say ("Meta · FY2025 10-K · …").
 export const COMPANIES = [
-  { ticker: "GOOGL", name: "Alphabet", cik: "0001652044" },
-  { ticker: "META", name: "Meta Platforms", cik: "0001326801" },
-  { ticker: "AMZN", name: "Amazon.com", cik: "0001018724" },
-  { ticker: "TSLA", name: "Tesla", cik: "0001318605" },
+  { ticker: "GOOGL", name: "Alphabet", shortName: "Alphabet", cik: "0001652044" },
+  { ticker: "META", name: "Meta Platforms", shortName: "Meta", cik: "0001326801" },
+  { ticker: "AMZN", name: "Amazon.com", shortName: "Amazon", cik: "0001018724" },
+  { ticker: "TSLA", name: "Tesla", shortName: "Tesla", cik: "0001318605" },
 ] as const;
 
 export type Ticker = (typeof COMPANIES)[number]["ticker"];
@@ -30,3 +31,10 @@ export const filters = z.object({
   fiscalYear: z.literal(FISCAL_YEARS),
   item: z.enum(ITEMS),
 });
+
+/**
+ * Written to `index_meta.chunker_version`. Bump it whenever sections or chunks
+ * change (splitting rules, sizes, overlap, context headers), so a stale index
+ * is easy to spot.
+ */
+export const CHUNKER_VERSION = "sec-10k-v1";

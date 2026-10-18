@@ -17,6 +17,9 @@ const HEADING_LINE = /^\*\*(\S(?:.*?\S)?)\s*\*\*$/;
 /** "Risks Related to …", "Risks Specific to …", or up to 4 words ending in "Risks". */
 const CATEGORY = /^(?:Risks (?:Related|Specific) to\b.*|(?:\S+ ){0,3}Risks)$/i;
 
+/** Is this (unescaped) heading label an Item 1A category line? */
+export const isCategory = (label: string) => CATEGORY.test(label);
+
 const OTHER = [/^Item 1A\b/i, /^Summary Risk Factors$/i];
 
 /** The separator between paragraphs, and between sections when they're rejoined. */
@@ -50,7 +53,7 @@ function headingLines(text: string): HeadingLine[] {
     const startsParagraph = start === 0 || text.startsWith(SECTION_SEPARATOR, start - 2);
     if (match && !match[1].includes("**") && startsParagraph) {
       const label = unescapeMarkdown(match[1]);
-      const kind = OTHER.some((re) => re.test(label)) ? "other" : CATEGORY.test(label) ? "category" : "risk";
+      const kind = OTHER.some((re) => re.test(label)) ? "other" : isCategory(label) ? "category" : "risk";
       lines.push({ kind, start, end, label });
     }
     if (nl === -1) break;

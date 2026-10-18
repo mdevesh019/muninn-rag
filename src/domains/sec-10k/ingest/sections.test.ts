@@ -4,12 +4,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Ticker } from "../config";
 import { discover, load, type SecDoc } from "./load";
 import { splitRiskFactors, unescapeMarkdown } from "./risk-factors";
-import { itemText, toSections, type SectionDraft } from "./sections";
+import { itemText, toSections, type SecSection } from "./sections";
 
 /** Risk headings per filing, the same in both years (plans/c1.md T4 Handoff notes). */
 const RISK_HEADINGS: Record<Ticker, number> = { GOOGL: 28, META: 48, AMZN: 24, TSLA: 40 };
 
-const docs: { id: string; doc: SecDoc; sections: SectionDraft[] }[] = [];
+const docs: { id: string; doc: SecDoc; sections: SecSection[] }[] = [];
 
 beforeAll(async () => {
   for (const ref of await discover()) {
@@ -18,7 +18,7 @@ beforeAll(async () => {
   }
 });
 
-const ofItem = (sections: SectionDraft[], item: string) => sections.filter((s) => s.metadata.item === item);
+const ofItem = (sections: SecSection[], item: string) => sections.filter((s) => s.metadata.item === item);
 
 describe("toSections on the 8 exported filings", () => {
   it("loads all 8", () => {
