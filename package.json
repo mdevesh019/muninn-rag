@@ -14,11 +14,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "ingest": "tsx --env-file-if-exists=.env.local scripts/ingest.ts",
+    "embed:smoke": "tsx --env-file-if-exists=.env.local scripts/embed-smoke.ts",
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
     "test:db": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run --config vitest.int.config.mts"
   },
   "dependencies": {
+    "@ai-sdk/google": "4.0.105",
+    "ai": "7.0.153",
     "drizzle-orm": "0.45.4",
     "js-tiktoken": "1.0.21",
     "next": "16.3.8",
