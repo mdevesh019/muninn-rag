@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { countTokens } from "@/core/ingest/tokens";
 import { MAX_BATCH, type EmbedKind, type Embedder } from "@/core/providers/embeddings";
 
 // Content-addressed embedding cache (PLAN.md §1 C1): one JSON vector per file at
@@ -12,6 +13,35 @@ import { MAX_BATCH, type EmbedKind, type Embedder } from "@/core/providers/embed
 
 /** Where cached vectors live (gitignored). */
 export const EMBED_CACHE_DIR = ".cache/embeddings";
+
+/**
+ * Approximate tokens per request. Gemini's free tier allows 30k embedding tokens
+ * per minute, so a request over that can never succeed; a 100-chunk batch of the
+ * corpus is about 37k. 20k leaves margin because cl100k_base isn't Gemini's tokenizer.
+ */
+export const BATCH_TOKEN_BUDGET = 20_000;
+
+/**
+ * Splits texts into consecutive batches of at most `maxTexts` texts and
+ * `maxTokens` approximate tokens. A single text over the budget goes alone.
+ */
+export function tokenBatches<T>(items: T[], text: (item: T) => string, maxTexts: number, maxTokens: number): T[][] {
+  const batches: T[][] = [];
+  let current: T[] = [];
+  let tokens = 0;
+  for (const item of items) {
+    const n = countTokens(text(item));
+    if (current.length && (current.length === maxTexts || tokens + n > maxTokens)) {
+      batches.push(current);
+      current = [];
+      tokens = 0;
+    }
+    current.push(item);
+    tokens += n;
+  }
+  if (current.length) batches.push(current);
+  return batches;
+}
 
 export function cacheKey(model: string, dim: number, taskType: string, text: string): string {
   return createHash("sha256").update(`${model}|${dim}|${taskType}|${text}`).digest("hex");
@@ -47,14 +77,14 @@ export interface CachedEmbeddings {
 
 /**
  * Embeds `texts`, serving cached vectors first and sending only misses to the
- * provider. Each batch is written to the cache as soon as it returns, so an
- * interrupted ingest resumes where it stopped.
+ * provider in batches that fit `tokenBudget`. Each batch is written to the cache
+ * as soon as it returns, so an interrupted ingest resumes where it stopped.
  */
 export async function embedWithCache(
   embedder: Embedder,
   texts: string[],
   kind: EmbedKind,
-  { dir = EMBED_CACHE_DIR }: { dir?: string } = {},
+  { dir = EMBED_CACHE_DIR, tokenBudget = BATCH_TOKEN_BUDGET }: { dir?: string; tokenBudget?: number } = {},
 ): Promise<CachedEmbeddings> {
   const taskType = embedder.taskType(kind);
   const keys = texts.map((text) => cacheKey(embedder.model, embedder.dim, taskType, text));
@@ -69,9 +99,7 @@ export async function embedWithCache(
   }
   const hits = keys.filter((key) => found.has(key)).length;
 
-  const pending = [...misses];
-  for (let start = 0; start < pending.length; start += MAX_BATCH) {
-    const slice = pending.slice(start, start + MAX_BATCH);
+  for (const slice of tokenBatches([...misses], ([, text]) => text, MAX_BATCH, tokenBudget)) {
     const vectors = await embedder.embed(slice.map(([, text]) => text), kind);
     for (const [j, [key]] of slice.entries()) {
       await write(fileFor(dir, key), vectors[j]);

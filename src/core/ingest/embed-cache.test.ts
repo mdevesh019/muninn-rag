@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createEmbedder, type EmbedBatch } from "@/core/providers/embeddings";
 
-import { cacheKey, embedWithCache } from "./embed-cache";
+import { cacheKey, embedWithCache, tokenBatches } from "./embed-cache";
+import { countTokens } from "./tokens";
 
 const DIM = 4;
 
@@ -38,6 +39,31 @@ describe("cacheKey", () => {
     expect(cacheKey("m", 1536, "RETRIEVAL_DOCUMENT", "a")).not.toBe(base);
     expect(cacheKey("m", 768, "RETRIEVAL_QUERY", "a")).not.toBe(base);
     expect(cacheKey("m", 768, "RETRIEVAL_DOCUMENT", "b")).not.toBe(base);
+  });
+});
+
+describe("tokenBatches", () => {
+  const id = (t: string) => t;
+  const word = "alpha beta gamma delta"; // a few tokens each
+  const n = countTokens(word);
+
+  it("cuts at the token budget", () => {
+    const batches = tokenBatches(Array<string>(5).fill(word), id, 100, 2 * n);
+    expect(batches.map((b) => b.length)).toEqual([2, 2, 1]);
+  });
+
+  it("cuts at the text cap", () => {
+    expect(tokenBatches(texts(5), id, 2, 1_000).map((b) => b.length)).toEqual([2, 2, 1]);
+  });
+
+  it("sends a text over the budget alone and keeps order", () => {
+    const big = `${word} `.repeat(10);
+    const batches = tokenBatches([word, big, word, word], id, 100, 3 * n);
+    expect(batches).toEqual([[word], [big], [word, word]]);
+  });
+
+  it("returns no batches for no texts", () => {
+    expect(tokenBatches([], id, 100, 10)).toEqual([]);
   });
 });
 
@@ -100,6 +126,16 @@ describe("embedWithCache", () => {
     const result = await embedWithCache(embedder, texts(250), "document", { dir });
     expect(result).toMatchObject({ hits: 100, embedded: 150 });
     expect(calls.map((c) => c.length)).toEqual([100, 50]);
+  });
+
+  it("keeps each request within the token budget", async () => {
+    const { embedder, calls } = fakeEmbedder();
+    const many = texts(10);
+    const budget = countTokens(many[0]) * 3;
+    await embedWithCache(embedder, many, "document", { dir, tokenBudget: budget });
+    expect(calls.flat()).toEqual(many);
+    for (const call of calls) expect(call.reduce((sum, t) => sum + countTokens(t), 0)).toBeLessThanOrEqual(budget);
+    expect(calls.length).toBeGreaterThan(1);
   });
 
   it("leaves no temp files behind", async () => {

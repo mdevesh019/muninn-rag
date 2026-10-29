@@ -1,4 +1,4 @@
-import { asc, cosineDistance, eq } from "drizzle-orm";
+import { and, asc, cosineDistance, eq } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -8,9 +8,11 @@ import * as schema from "./schema";
 import { chunks, documents, sections } from "./schema";
 
 // Needs `docker compose up -d db` and `pnpm db:migrate`. Each test runs in a
-// transaction that is rolled back, so the database is left as it was.
+// transaction that is rolled back, so the database is left as it was. Queries
+// filter on DOMAIN because the database may also hold ingested data.
 
 const DIM = 768;
+const DOMAIN = "test";
 
 /** A 768-dim vector with the given leading values and zeros after. */
 function vec(...head: number[]): number[] {
@@ -37,7 +39,7 @@ async function seed() {
   const [doc] = await tx
     .insert(documents)
     .values({
-      domain: "test",
+      domain: DOMAIN,
       sourceUri: "https://example.com/10-k",
       title: "Test 10-K",
       contentHash: "hash",
@@ -63,7 +65,7 @@ async function seed() {
   ];
   await tx.insert(chunks).values(
     rows.map((row, i) => ({
-      domain: "test",
+      domain: DOMAIN,
       documentId: doc.id,
       sectionId: section.id,
       ordinal: i,
@@ -87,6 +89,7 @@ describe("C1 schema", () => {
     const result = await tx
       .select({ metadata: chunks.metadata, distance })
       .from(chunks)
+      .where(eq(chunks.domain, DOMAIN))
       .orderBy(asc(distance));
 
     expect(result.map((r) => r.metadata.name)).toEqual(["near", "mid", "far"]);
@@ -102,7 +105,7 @@ describe("C1 schema", () => {
     const [row] = await tx
       .select({ tsv: chunks.tsv })
       .from(chunks)
-      .where(eq(chunks.ordinal, 0));
+      .where(and(eq(chunks.domain, DOMAIN), eq(chunks.ordinal, 0)));
 
     // Stemmed lexemes from both the header ("liquidity") and the content ("capital").
     expect(row.tsv).toContain("'liquid'");
@@ -111,7 +114,7 @@ describe("C1 schema", () => {
 
   it("rejects a chunk kind other than text or table", async () => {
     await seed();
-    const [chunk] = await tx.select().from(chunks).limit(1);
+    const [chunk] = await tx.select().from(chunks).where(eq(chunks.domain, DOMAIN)).limit(1);
     await client.query("SAVEPOINT bad_kind");
 
     await expect(
