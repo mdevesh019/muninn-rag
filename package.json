@@ -18,10 +18,12 @@
     "check:index": "tsx --env-file-if-exists=.env.local scripts/check-index.ts",
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
-    "test:db": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run --config vitest.int.config.mts"
+    "test:db": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run --config vitest.int.config.mts",
+    "llm:smoke": "tsx --env-file-if-exists=.env.local scripts/llm-smoke.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.105",
+    "@ai-sdk/openai-compatible": "3.0.78",
     "ai": "7.0.153",
     "drizzle-orm": "0.45.4",
     "js-tiktoken": "1.0.21",
