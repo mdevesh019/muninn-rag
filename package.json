@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "ingest": "tsx --env-file-if-exists=.env.local scripts/ingest.ts",
     "embed:smoke": "tsx --env-file-if-exists=.env.local scripts/embed-smoke.ts",
+    "check:index": "tsx --env-file-if-exists=.env.local scripts/check-index.ts",
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
     "test:db": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run --config vitest.int.config.mts"
