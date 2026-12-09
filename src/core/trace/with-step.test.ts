@@ -9,9 +9,17 @@ describe("withStep", () => {
   it("ok: returns the value and records an ok step with its data and usage", async () => {
     const ctx = createTraceContext();
     const usage = { model: "gpt-oss:20b", inputTokens: 10, outputTokens: 5, estCostUsd: 0 };
+    const data = {
+      model: "gpt-oss:20b",
+      temperature: 0,
+      reasoningEffort: "low",
+      finishReason: "stop",
+      answerChars: 2,
+      estInputTokens: 30,
+    };
 
     const value = await withStep(ctx, "generate", async (step) => {
-      step.data = { answer: "hi" };
+      step.data = data;
       step.usage = usage;
       return 42;
     });
@@ -19,7 +27,7 @@ describe("withStep", () => {
     expect(value).toBe(42);
     expect(ctx.trace).toHaveLength(1);
     const [step] = ctx.trace;
-    expect(step).toMatchObject({ name: "generate", status: "ok", data: { answer: "hi" }, usage });
+    expect(step).toMatchObject({ name: "generate", status: "ok", data, usage });
     expect(step.durationMs).toBeGreaterThanOrEqual(0);
     expect(step.startMs).toBeGreaterThanOrEqual(0);
     expect(step.note).toBeUndefined();

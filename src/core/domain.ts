@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 // The domain contract (PLAN.md §2). Core sees a domain only through these types;
 // it never imports src/domains. Members are added as tasks need them:
-// prompts.answer (T18), examples (T21).
+// examples (T21); prompts.rewrite, router and refusal (C3+).
 
 /** One source a domain can ingest, as listed by `ingest.discover()`. */
 export interface SourceRef {
@@ -77,4 +77,11 @@ export interface DomainConfig<TData = unknown> {
   };
   /** The line embedded in front of a chunk's content, e.g. `Meta · FY2025 10-K · Item 7 · Capital Expenditures`. */
   contextHeader(chunk: ChunkDraft): string;
+  prompts: {
+    /**
+     * The answer step's instructions (system prompt). The user message holds the
+     * sources, labelled `[S1]`…`[Sk]`, then the question.
+     */
+    answer: string;
+  };
 }

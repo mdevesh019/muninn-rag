@@ -22,15 +22,46 @@ export interface StepUsage {
   estCostUsd: number;
 }
 
+/** One retrieved candidate, as the Inspector lists it. */
+export interface RetrievedSummary {
+  /** 1-based rank in the order retrieve returned it. */
+  rank: number;
+  chunkId: string;
+  /** Cosine distance (`<=>`): 0 is identical, 2 is opposite. */
+  distance: number;
+  contextHeader: string;
+  tokenCount: number;
+}
+
 /**
  * What each step records for the Inspector, e.g. rerank: `{ before, after }`.
- * Placeholders until T18 gives each C1 step its concrete shape.
+ * Kept small and JSON-serializable: ids and summaries, not chunk text, which the
+ * Inspector can load by id.
  */
 export interface StepDataMap {
-  embed: Record<string, unknown>;
-  retrieve: Record<string, unknown>;
-  context: Record<string, unknown>;
-  generate: Record<string, unknown>;
+  embed: { model: string; dim: number; taskType: string; cached: boolean };
+  retrieve: { k: number; results: RetrievedSummary[] };
+  context: {
+    budgetTokens: number;
+    usedTokens: number;
+    /** The blocks sent, in label order. */
+    blocks: { label: string; chunkId: string; tokens: number }[];
+    /** Candidates skipped because they didn't fit the budget. */
+    dropped: { chunkId: string; tokens: number }[];
+  };
+  generate: {
+    model: string;
+    temperature: number;
+    reasoningEffort: string;
+    finishReason: string;
+    answerChars: number;
+    /** Our cl100k estimate of instructions + prompt; far above `usage.inputTokens` means truncation. */
+    estInputTokens: number;
+    /** Time to the first answer token; includes reasoning time. */
+    ttftMs?: number;
+    /** Reported by Groq; Ollama folds reasoning into output tokens and reports 0. */
+    reasoningTokens?: number;
+  };
 }
 
 export interface StepTraceOf<N extends StepName> {

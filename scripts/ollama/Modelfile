@@ -1,0 +1,9 @@
+# gpt-oss:20b with a 16k context window, for local generation (T18).
+# Ollama otherwise loads it with a 4,096-token context and silently keeps only
+# the last ~2,050 tokens of a longer prompt, which drops the answer instructions.
+# Same weights as gpt-oss:20b (no extra download). Build it with:
+#   ollama create gpt-oss-20b-16k -f scripts/ollama/Modelfile
+# and set LLM_MODEL=gpt-oss-20b-16k. Groq serves the full context, so hosted
+# runs keep LLM_MODEL=openai/gpt-oss-20b.
+FROM gpt-oss:20b
+PARAMETER num_ctx 16384

@@ -19,7 +19,8 @@
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
     "test:db": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run --config vitest.int.config.mts",
-    "llm:smoke": "tsx --env-file-if-exists=.env.local scripts/llm-smoke.ts"
+    "llm:smoke": "tsx --env-file-if-exists=.env.local scripts/llm-smoke.ts",
+    "ask": "tsx --env-file-if-exists=.env.local scripts/ask.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.105",

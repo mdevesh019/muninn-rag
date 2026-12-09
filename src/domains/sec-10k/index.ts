@@ -5,6 +5,7 @@ import { contextHeader } from "./context-header";
 import { chunkDoc } from "./ingest/chunk";
 import type { ExportedFiling } from "./ingest/export-schema";
 import { discover, load } from "./ingest/load";
+import { answerPrompt } from "./prompts";
 
 export const secDomain: DomainConfig<ExportedFiling> = {
   id: "sec-10k",
@@ -17,4 +18,5 @@ export const secDomain: DomainConfig<ExportedFiling> = {
     chunk: chunkDoc,
   },
   contextHeader,
+  prompts: { answer: answerPrompt },
 };
