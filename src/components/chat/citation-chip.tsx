@@ -12,16 +12,19 @@ function chipText({ metadata, documentTitle }: Citation): string {
 /**
  * The chip for one [S#]. Sources arrive after the text, so while `pending` it
  * shows the bare label. A label that still has no source once the answer is
- * done was made up by the model, and is marked as such.
+ * done was made up by the model, and is marked as such. Clicking a chip with a
+ * source opens it in the source drawer.
  */
 export function CitationChip({
   label,
   citation,
   pending,
+  onOpen,
 }: {
   label: string;
   citation: Citation | undefined;
   pending: boolean;
+  onOpen: (citation: Citation) => void;
 }) {
   if (!citation) {
     return (
@@ -34,11 +37,13 @@ export function CitationChip({
     );
   }
   return (
-    <span
-      className={`${CHIP} bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200`}
+    <button
+      type="button"
+      onClick={() => onOpen(citation)}
+      className={`${CHIP} cursor-pointer bg-blue-100 text-blue-900 hover:bg-blue-200 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900`}
       title={`${label}: ${citation.sectionPath.join(" › ")}`}
     >
       {chipText(citation)}
-    </span>
+    </button>
   );
 }

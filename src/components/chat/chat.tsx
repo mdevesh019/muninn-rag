@@ -3,6 +3,8 @@
 import { useChat } from "@ai-sdk/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { SourceDrawer } from "@/components/source-drawer/source-drawer";
+import type { Citation } from "@/core/pipeline/citations";
 import type { ChatMessage } from "@/core/pipeline/ui-message";
 
 import { Examples } from "./examples";
@@ -27,6 +29,7 @@ function errorText(error: Error): string {
 export function Chat({ examples }: { examples: string[] }) {
   const { messages, sendMessage, regenerate, status, error } = useChat<ChatMessage>({ throttle: 50 });
   const [input, setInput] = useState("");
+  const [openSource, setOpenSource] = useState<Citation>();
   const bottom = useRef<HTMLDivElement>(null);
 
   const last = messages.at(-1);
@@ -59,7 +62,12 @@ export function Chat({ examples }: { examples: string[] }) {
       <div className="flex flex-1 flex-col gap-6 py-8">
         {messages.length === 0 && <Examples questions={examples} onPick={ask} />}
         {messages.map((message) => (
-          <Message key={message.id} message={message} streaming={answering && message === last} />
+          <Message
+            key={message.id}
+            message={message}
+            streaming={answering && message === last}
+            onOpenSource={setOpenSource}
+          />
         ))}
         {busy && !answering && (
           <p role="status" className="animate-pulse text-zinc-500 dark:text-zinc-400">
@@ -107,6 +115,8 @@ export function Chat({ examples }: { examples: string[] }) {
           may use them to improve their products.
         </footer>
       </form>
+
+      {openSource && <SourceDrawer citation={openSource} onClose={() => setOpenSource(undefined)} />}
     </>
   );
 }

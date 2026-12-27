@@ -1,3 +1,4 @@
+import type { Citation } from "@/core/pipeline/citations";
 import type { ChatMessage, SourcesByLabel } from "@/core/pipeline/ui-message";
 
 import { CitationChip } from "./citation-chip";
@@ -12,7 +13,15 @@ export function messageSources(message: ChatMessage): SourcesByLabel | undefined
   return message.parts.find((part) => part.type === "data-sources")?.data;
 }
 
-export function Message({ message, streaming }: { message: ChatMessage; streaming: boolean }) {
+export function Message({
+  message,
+  streaming,
+  onOpenSource,
+}: {
+  message: ChatMessage;
+  streaming: boolean;
+  onOpenSource: (citation: Citation) => void;
+}) {
   const text = messageText(message);
   if (!text) return null;
 
@@ -31,7 +40,13 @@ export function Message({ message, streaming }: { message: ChatMessage; streamin
         segment.type === "text" ? (
           <span key={i}>{segment.text}</span>
         ) : (
-          <CitationChip key={i} label={segment.label} citation={sources?.[segment.label]} pending={!sources} />
+          <CitationChip
+            key={i}
+            label={segment.label}
+            citation={sources?.[segment.label]}
+            pending={!sources}
+            onOpen={onOpenSource}
+          />
         ),
       )}
       {streaming && (
