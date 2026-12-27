@@ -1,0 +1,22 @@
+[
+  {
+    "question": "What were Meta's capital expenditures in fiscal 2025?",
+    "expected": { "company": "META", "fiscalYear": 2025, "items": ["7", "8"] }
+  },
+  {
+    "question": "What risks related to artificial intelligence does Alphabet describe in its FY2025 10-K?",
+    "expected": { "company": "GOOGL", "fiscalYear": 2025, "items": ["1A"] }
+  },
+  {
+    "question": "What are Amazon's reportable segments in fiscal 2024?",
+    "expected": { "company": "AMZN", "fiscalYear": 2024, "items": ["1", "7", "8"] }
+  },
+  {
+    "question": "What were Tesla's total revenues in fiscal 2025?",
+    "expected": { "company": "TSLA", "fiscalYear": 2025, "items": ["7", "8"] }
+  },
+  {
+    "question": "How does Meta describe competition in its FY2024 10-K?",
+    "expected": { "company": "META", "fiscalYear": 2024, "items": ["1", "1A"] }
+  }
+]

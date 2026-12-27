@@ -1,9 +1,10 @@
+import { trace } from "@opentelemetry/api";
 import { InMemorySpanExporter, SimpleSpanProcessor, type ReadableSpan } from "@opentelemetry/sdk-trace-base";
 import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { startTracing } from "./langfuse";
-import { withRunSpan } from "./otel";
+import { flushSpans, withRunSpan } from "./otel";
 import { createTraceContext, withStep } from "./with-step";
 
 const exporter = new InMemorySpanExporter();
@@ -24,6 +25,7 @@ describe("startTracing", () => {
     const ctx = createTraceContext();
     await expect(run(() => withStep(ctx, "context", () => 1))).resolves.toBe(1);
     expect(ctx.trace).toHaveLength(1);
+    await expect(flushSpans()).resolves.toBeUndefined();
   });
 });
 
@@ -53,6 +55,28 @@ describe("OpenTelemetry spans", () => {
       expect(spanNamed(name).parentSpanContext?.spanId).toBe(root.spanContext().spanId);
       expect(spanNamed(name).spanContext().traceId).toBe(root.spanContext().traceId);
     }
+  });
+
+  it("starts its own trace inside another span, such as Next.js's request span", async () => {
+    await trace.getTracer("next.js").startActiveSpan("POST /api/chat", async (request) => {
+      await run(async () => "A.");
+      request.end();
+    });
+    expect(spanNamed("pipeline").parentSpanContext).toBeUndefined();
+    expect(spanNamed("pipeline").spanContext().traceId).not.toBe(spanNamed("POST /api/chat").spanContext().traceId);
+  });
+
+  it("flushes through the global provider, and a failed flush doesn't throw", async () => {
+    const flush = vi.spyOn(NodeTracerProvider.prototype, "forceFlush");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await flushSpans();
+    expect(flush).toHaveBeenCalledOnce();
+    expect(warn).not.toHaveBeenCalled();
+
+    flush.mockRejectedValueOnce(new Error("Langfuse is down"));
+    await expect(flushSpans()).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
   });
 
   it("records step data and usage as metadata only, so tokens aren't counted twice", async () => {

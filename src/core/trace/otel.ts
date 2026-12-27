@@ -24,6 +24,23 @@ function metadata(fields: Record<string, unknown>): Attributes {
   return attributes;
 }
 
+/**
+ * Sends every finished span now. A route calls it in `after()`, because a serverless
+ * function can be frozen before the exporter's timer fires. It asks the global provider
+ * instead of using startTracing's handle, which lives in instrumentation.ts's bundle.
+ * Never throws: Langfuse being down mustn't fail a request.
+ */
+export async function flushSpans(): Promise<void> {
+  // The API has no flush: it's on the SDK's provider, behind the API's proxy.
+  type Provider = { getDelegate?: () => Provider; forceFlush?: () => Promise<void> };
+  const provider = trace.getTracerProvider() as Provider;
+  try {
+    await (provider.getDelegate?.() ?? provider).forceFlush?.();
+  } catch (error) {
+    console.warn("[tracing] couldn't send the trace:", error);
+  }
+}
+
 const LEVEL = { ok: "DEFAULT", skipped: "DEFAULT", fallback: "WARNING", error: "ERROR" } as const;
 
 /**
@@ -71,7 +88,9 @@ export function withRunSpan<T>(
     "langfuse.observation.input": run.input,
     ...metadata(run.metadata ?? {}),
   };
-  return tracer().startActiveSpan(run.name, { attributes }, async (span) => {
+  // `root`: in a route, the active span is Next.js's request span. It isn't exported, so as
+  // its child this span would reach Langfuse with a parent that doesn't exist.
+  return tracer().startActiveSpan(run.name, { attributes, root: true }, async (span) => {
     try {
       const result = await fn();
       span.setAttribute("langfuse.observation.output", run.output(result));
