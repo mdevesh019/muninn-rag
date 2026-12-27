@@ -1,3 +1,4 @@
+import { otelStepSpanHook } from "./otel";
 import type { StepDataMap, StepName, StepStatus, StepTrace, StepTraceOf, StepUsage, TraceContext } from "./types";
 
 // withStep() is the only instrumentation point (PLAN.md §3.3). Every pipeline step
@@ -25,17 +26,18 @@ export interface StepSpan {
 
 /**
  * Wraps a whole step, so a span opened here is active while `fn` runs and the
- * AI SDK's own spans nest under it. T19 sets an OpenTelemetry one.
+ * AI SDK's own spans nest under it.
  */
 export type StepSpanHook = <T>(name: StepName, run: (span: StepSpan) => Promise<T>) => Promise<T>;
 
-const noopSpanHook: StepSpanHook = (_name, run) => run({ end() {} });
+// The OpenTelemetry hook is the default, not installed at startup: Next.js bundles
+// instrumentation.ts apart from the routes, so a hook set there may never reach
+// them. It does nothing until a tracer provider is registered (langfuse.ts).
+let spanHook: StepSpanHook = otelStepSpanHook;
 
-let spanHook: StepSpanHook = noopSpanHook;
-
-/** Installs the span hook for every later step. With no argument, goes back to the no-op hook. */
+/** Replaces the span hook for every later step (tests). With no argument, restores the default. */
 export function setStepSpanHook(hook?: StepSpanHook): void {
-  spanHook = hook ?? noopSpanHook;
+  spanHook = hook ?? otelStepSpanHook;
 }
 
 export function createTraceContext(options: { onStep?: (step: StepTrace) => void } = {}): TraceContext {

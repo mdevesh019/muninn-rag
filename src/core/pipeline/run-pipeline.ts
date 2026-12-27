@@ -3,6 +3,7 @@ import type { DomainConfig } from "@/core/domain";
 import type { Queryable } from "@/core/ingest/upsert";
 import { getEmbedder } from "@/core/providers/embeddings";
 import { getLlm, type Llm } from "@/core/providers/llm";
+import { withRunSpan } from "@/core/trace/otel";
 import type { StepTrace } from "@/core/trace/types";
 import { createTraceContext } from "@/core/trace/with-step";
 
@@ -51,7 +52,20 @@ export interface PipelineResult extends ParsedCitations {
   totalMs: number;
 }
 
-export async function runPipeline(input: PipelineInput): Promise<PipelineResult> {
+/** Runs the pipeline inside one root span, so all its steps land in one Langfuse trace. */
+export function runPipeline(input: PipelineInput): Promise<PipelineResult> {
+  return withRunSpan(
+    {
+      name: "pipeline",
+      input: input.question,
+      metadata: { domain: input.domain.id, config: input.config },
+      output: (result) => result.answer,
+    },
+    () => runSteps(input),
+  );
+}
+
+async function runSteps(input: PipelineInput): Promise<PipelineResult> {
   const { domain, config, question, onText, onStep } = input;
   const deps = input.deps ?? defaultPipelineDeps();
   const ctx: PipelineContext = { ...createTraceContext({ onStep }), domain, config };

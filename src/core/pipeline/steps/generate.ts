@@ -56,7 +56,13 @@ export function generateStep(
     const prompt = answerPrompt(contextText, question);
     const estInputTokens = countTokens(instructions) + countTokens(prompt);
 
-    const result = streamText({ model: llm.model, instructions, prompt, temperature: GENERATE_TEMPERATURE });
+    const result = streamText({
+      model: llm.model,
+      instructions,
+      prompt,
+      temperature: GENERATE_TEMPERATURE,
+      telemetry: { functionId: "generate" },
+    });
 
     for await (const part of result.fullStream) {
       if (part.type === "text-delta") {

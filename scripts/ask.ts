@@ -1,12 +1,18 @@
 import { parseArgs } from "node:util";
 
+import { resourceFromAttributes } from "@opentelemetry/resources";
+import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
+
 import { closeDb, getDb } from "@/core/db/client";
+import { getEnv } from "@/core/env";
 import { PRESETS, type PresetName } from "@/core/pipeline/presets";
 import { runPipeline } from "@/core/pipeline/run-pipeline";
 import { cachedQueryEmbedder } from "@/core/pipeline/steps/embed";
 import type { ContextSource } from "@/core/pipeline/types";
 import { getEmbedder } from "@/core/providers/embeddings";
 import { getLlm } from "@/core/providers/llm";
+import { startTracing, type Tracing } from "@/core/trace/langfuse";
+import { TRACER_NAME } from "@/core/trace/otel";
 import type { StepTrace } from "@/core/trace/types";
 import { getDomain } from "@/domains/registry";
 
@@ -14,7 +20,7 @@ import { getDomain } from "@/domains/registry";
 // Runs the pipeline from the terminal: streams the answer, then prints the
 // citations, the trace and, with --sources, every block sent to the model.
 // Query vectors go through .cache/embeddings, so a repeated question costs no
-// Gemini quota.
+// Gemini quota. With the LANGFUSE_* keys set, the run is also sent to Langfuse.
 
 const USAGE = 'Usage: pnpm ask "<question>" [--domain sec-10k] [--preset naive] [--sources]';
 
@@ -63,6 +69,19 @@ function printTrace(trace: StepTrace[], totalMs: number): void {
   console.log(`total ${Math.round(totalMs)} ms`);
 }
 
+let tracing: Tracing | undefined;
+
+/** Sends the spans before exit. Langfuse being down never fails the command. */
+async function flushTracing(): Promise<void> {
+  try {
+    await tracing?.flush();
+  } catch (error) {
+    // A refused connection is an AggregateError with an empty message but a `code`.
+    const { message, code } = error as { message?: string; code?: string };
+    console.warn(`tracing: couldn't send the trace (${message || code || error})`);
+  }
+}
+
 async function main() {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -79,6 +98,14 @@ async function main() {
   }
   const domain = getDomain(values.domain);
   const preset = values.preset as PresetName;
+
+  const env = getEnv();
+  tracing = startTracing(env, (processor) => {
+    // Without a name, OpenTelemetry reports the full path of the node binary.
+    const resource = resourceFromAttributes({ "service.name": TRACER_NAME });
+    new NodeTracerProvider({ resource, spanProcessors: [processor] }).register();
+  });
+  console.log(tracing ? `tracing on (${env.LANGFUSE_BASE_URL})` : "tracing off");
 
   console.log(`Q: ${question}\n`);
   const result = await runPipeline({
@@ -118,4 +145,5 @@ main()
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
   })
+  .finally(flushTracing)
   .finally(closeDb);
