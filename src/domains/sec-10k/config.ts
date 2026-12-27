@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import smoke from "./smoke.json";
+
 // The corpus (PLAN.md §0): four December fiscal-year companies, FY2024 and FY2025.
 
 // `shortName` is what context headers and citations say ("Meta · FY2025 10-K · …").
@@ -38,3 +40,6 @@ export const filters = z.object({
  * is easy to spot.
  */
 export const CHUNKER_VERSION = "sec-10k-v2";
+
+/** The chat's example questions are the smoke questions, so `pnpm smoke` checks every one. */
+export const examples = smoke.map(({ question }) => question);

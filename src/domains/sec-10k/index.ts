@@ -1,6 +1,6 @@
 import type { DomainConfig } from "@/core/domain";
 
-import { CHUNKER_VERSION, filters } from "./config";
+import { CHUNKER_VERSION, examples, filters } from "./config";
 import { contextHeader } from "./context-header";
 import { chunkDoc } from "./ingest/chunk";
 import type { ExportedFiling } from "./ingest/export-schema";
@@ -19,4 +19,5 @@ export const secDomain: DomainConfig<ExportedFiling> = {
   },
   contextHeader,
   prompts: { answer: answerPrompt },
+  examples,
 };

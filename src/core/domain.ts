@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 // The domain contract (PLAN.md §2). Core sees a domain only through these types;
 // it never imports src/domains. Members are added as tasks need them:
-// examples (T21); prompts.rewrite, router and refusal (C3+).
+// prompts.rewrite, router and refusal (C3+).
 
 /** One source a domain can ingest, as listed by `ingest.discover()`. */
 export interface SourceRef {
@@ -84,4 +84,6 @@ export interface DomainConfig<TData = unknown> {
      */
     answer: string;
   };
+  /** Questions the chat offers as one-click examples. */
+  examples: string[];
 }
