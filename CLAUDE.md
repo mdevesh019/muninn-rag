@@ -57,7 +57,7 @@ Add a row whenever a task adds a command.
 
 ## Conventions
 
-- **pnpm** only (version pinned in `packageManager`). Node ≥ 20.9 (`.nvmrc`).
+- **pnpm** only (version pinned in `packageManager`). Node 24.x (`.nvmrc`, `engines.node`). Keep `engines.node` on one major: Vercel resolves an open range like `>=20.9` to its newest Node.
 - **Strict TypeScript.** `@/*` maps to `./src/*`.
 - **Vitest** for tests (from T5).
 - **File locations** follow PLAN.md §2.

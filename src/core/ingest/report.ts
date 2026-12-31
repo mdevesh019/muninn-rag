@@ -127,7 +127,6 @@ export function renderDump({ ref, doc, sections, chunks }: ChunkedDoc, domain: D
     `${ref.id} · ${doc.sourceUri} · ${sections.length} sections · ${chunks.length} chunks · chunker ${domain.chunkerVersion}`,
   ];
 
-  // Not Map.groupBy: that needs Node 21, and .nvmrc is 20.
   const bySection = new Map<number, ChunkDraft[]>();
   for (const c of chunks) bySection.set(c.sectionOrdinal, [...(bySection.get(c.sectionOrdinal) ?? []), c]);
   for (const section of sections) {
