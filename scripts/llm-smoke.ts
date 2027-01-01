@@ -5,7 +5,7 @@ import { streamText } from "ai";
 import { getLlm } from "@/core/providers/llm";
 
 // pnpm llm:smoke ["<prompt>"]: streams one short reply from the env-configured
-// LLM (Ollama locally, Groq hosted), then prints the model, token counts, time to
+// LLM (Ollama locally, Gemini hosted), then prints the model, token counts, time to
 // first token and total time. ttft is the first visible text token; gpt-oss
 // reasons first, so the gap before it is reasoning time.
 

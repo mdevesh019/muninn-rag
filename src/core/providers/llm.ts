@@ -4,14 +4,14 @@ import { wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware } f
 import { getEnv } from "@/core/env";
 
 // Generation provider (PLAN.md §0, §6.1): one OpenAI-compatible client for both
-// sides. Local: Ollama (gpt-oss:20b); hosted: Groq (openai/gpt-oss-20b). Switching
+// sides. Local: Ollama (gpt-oss:20b); hosted: Gemini (gemini-3.5-flash-lite). Switching
 // changes LLM_BASE_URL, LLM_API_KEY and LLM_MODEL only, never this code.
 
 /** The effort level for every call unless the caller passes its own `reasoning`. */
 export type ReasoningEffort = "none" | "minimal" | "low" | "medium" | "high";
 
 /**
- * gpt-oss reasoning tokens count toward Groq's daily token quota (PLAN.md §7.1),
+ * Reasoning tokens count toward the provider's quota (PLAN.md §7.1),
  * so effort defaults to low.
  */
 export const DEFAULT_REASONING_EFFORT: ReasoningEffort = "low";

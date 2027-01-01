@@ -9,13 +9,13 @@
 | Corpus | **Alphabet (GOOGL), Meta (META), Amazon (AMZN), Tesla (TSLA)**: 10-Ks for FY2024 and FY2025, 8 filings in total | All four end their fiscal year in December, so FY2024/FY2025 are each company's latest two filings and the periods line up across companies. Their AI capex growth and new AI risk factors make for real year-over-year and cross-company questions. |
 | Parsing | **One-time offline Python export with edgartools** (`scripts/export_10k/`, pinned `edgartools==5.59.1`). It writes Items 1, 1A, 7 and 8 of each filing as JSON to `data/exported/`, which is committed. TypeScript ingestion starts from that JSON. Exact figures come from the SEC XBRL **companyfacts** API. | edgartools already finds 10-K items, so there's no HTML parser to write. Python is used **only** for this export, never in the Next.js app, the deployment or the eval loop. Because the JSON is committed, the TypeScript side never needs Python. XBRL gives exact values without reading HTML tables. The export is time-boxed to 1 day: any filing edgartools can't split cleanly falls back to full-document text and is listed as a known issue in the README. |
 | Embeddings | `gemini-embedding-001` at **768 dims** with cosine distance. Task type `RETRIEVAL_DOCUMENT` for chunks and `RETRIEVAL_QUERY` for queries | The same hosted model works in every environment, retrieval quality is strong, and no model goes in the serverless bundle. Fallback: `bge-small-en-v1.5` via transformers.js (384 dims, needs a full re-index). |
-| Generation | The same open-weights model on both sides: `gpt-oss:20b` on Ollama locally and `openai/gpt-oss-20b` on Groq when hosted, both through **one OpenAI-compatible client** | Local results approximate hosted results, and switching means changing the base URL, model and key only. It fits in 24 GB RAM. Fallback: `llama3.1:8b` / `llama-3.1-8b-instant`, which has more Groq quota but answers worse. |
-| Judge (evals only) | Gemini Flash through Gemini's OpenAI-compatible endpoint. Fallback: Groq `llama-3.3-70b-versatile` | A judge from a different model family than the generator reduces self-preference bias. |
+| Generation | `gpt-oss:20b` on Ollama locally and `gemini-3.5-flash-lite` on Gemini's OpenAI-compatible endpoint when hosted, both through **one OpenAI-compatible client** | Switching means changing the base URL, model and key only. Changed from Groq `openai/gpt-oss-20b` on 2026-12-31: Groq's free tier is now 8K tokens/min and 200K tokens/day, about 48 questions a day at our prompt size. Trade-off: local and hosted are now different models, so point local at Gemini when they must match. Local fallback: `llama3.1:8b`. Hosted fallback: chosen in C4. |
+| Judge (evals only) | **To be decided before C2.** It can't be Gemini, because Gemini now generates the answers. Candidate: a `gpt-oss` model. (The old fallback, Groq `llama-3.3-70b-versatile`, was shut down on 2026-08-16.) | A judge from a different model family than the generator reduces self-preference bias. |
 | Reranker | Jina reranker API. Cohere `rerank` as an alternative, LLM listwise reranking as the last fallback | All three sit behind one `Reranker` interface, chosen by an env var. |
 | Database | Postgres 17 + pgvector: Docker (`pgvector/pgvector:pg17`) locally, **Neon** when hosted. Drizzle ORM with the `pg` driver | The same TCP driver works for both (Neon's pooled URL), so switching is `DATABASE_URL` only. Supabase free projects pause after 7 idle days, which would break a portfolio link. |
 | Observability | Langfuse via OpenTelemetry. Self-hosted locally behind an **opt-in** Docker Compose profile; Langfuse Cloud Hobby when hosted | Self-hosted Langfuse v3 runs about 6 containers, so it stays off unless you're debugging traces. |
 | Repo | One Next.js app (App Router, TypeScript, pnpm). An ESLint rule blocks `src/core` from importing `src/domains` | Vercel deploys a single package, and the lint rule enforces the domain separation instead of relying on discipline. |
-| Eval of record | Runs against the hosted setup (Groq, Gemini, Neon). Local Ollama runs are only for iterating | The published numbers have to describe the deployed system. |
+| Eval of record | Runs against the hosted setup (Gemini, Neon). Local Ollama runs are only for iterating | The published numbers have to describe the deployed system. |
 
 ---
 
@@ -435,10 +435,10 @@ Stored as JSONL in `src/domains/sec-10k/golden/`:
 | Variable | Local | Hosted (Vercel) |
 |---|---|---|
 | `DATABASE_URL` | `postgres://rag:rag@localhost:5432/rag` | Neon **pooled** URL, `sslmode=require` |
-| `LLM_BASE_URL` | `http://localhost:11434/v1` | `https://api.groq.com/openai/v1` |
-| `LLM_API_KEY` | `ollama` (any value) | Groq key |
-| `LLM_MODEL` | `gpt-oss:20b` | `openai/gpt-oss-20b` |
-| `LLM_FALLBACK_BASE_URL` / `_MODEL` / `_API_KEY` | unset | Gemini OpenAI-compatible endpoint + Flash |
+| `LLM_BASE_URL` | `http://localhost:11434/v1` | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `LLM_API_KEY` | `ollama` (any value) | Gemini key (the same one as `GOOGLE_GENERATIVE_AI_API_KEY`) |
+| `LLM_MODEL` | `gpt-oss:20b` | `gemini-3.5-flash-lite` |
+| `LLM_FALLBACK_BASE_URL` / `_MODEL` / `_API_KEY` | unset | chosen in C4 (a provider other than Gemini) |
 | `EMBEDDING_MODEL` / `EMBEDDING_DIM` | `gemini-embedding-001` / `768` | **same** (checked against `index_meta`) |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini key | Gemini key |
 | `RERANK_PROVIDER` / `RERANK_MODEL` / `RERANK_API_KEY` | `jina` / a Jina reranker / key | same |
@@ -475,7 +475,7 @@ SEC_USER_AGENT="Your Name you@example.com" python export.py   # → ../../data/e
 1. Push to a public GitHub repo.
 2. Neon: create a project (US East, Postgres 17) and run `pnpm db:migrate` with the Neon URL. The migration creates the `vector` extension.
 3. Load data with `DATABASE_URL=<neon> pnpm ingest --domain sec-10k`. Embeddings come from the local cache, so nothing is re-embedded. From C2 on, also run `pnpm ingest:facts --domain sec-10k`.
-4. Create a Langfuse Cloud Hobby project and an Upstash Redis database in the same region. Get Groq, Gemini, Jina and (in C5) Tavily keys.
+4. Create a Langfuse Cloud Hobby project and an Upstash Redis database in the same region. Get Gemini, Jina and (in C5) Tavily keys.
 5. Vercel: import the repo, set env vars for Production and Preview, put functions in the region nearest Neon (e.g. `iad1`), and set `maxDuration` on `/api/chat`.
 6. Smoke test: `/api/health`, the 5 example questions, and a trace visible in Langfuse.
 7. Tag `cN` and update the README. Run migrations before each deploy. Re-ingest only when `chunker_version` or the embedding model changes.
@@ -487,7 +487,7 @@ SEC_USER_AGENT="Your Name you@example.com" python export.py   # → ../../data/e
 ### 7.1 Technical risks
 | Risk | Mitigation |
 |---|---|
-| **LLM quota limits evals.** A full ladder is about 160 generations plus about 80 judge calls, possibly more than one day of Groq free quota. gpt-oss reasoning tokens count toward the quota. | Compute retrieval metrics with no LLM. Cache every LLM, rerank and embedding call by input hash. Run one preset per day if needed. Set reasoning effort to `low`. Keep context to about 8×500 tokens. Fall back to `llama-3.1-8b-instant`, which has more quota but answers worse. |
+| **LLM quota limits evals.** A full ladder is about 160 generations plus about 80 judge calls, which may not fit in one day of free quota. Reasoning tokens count toward the quota. | Compute retrieval metrics with no LLM. Cache every LLM, rerank and embedding call by input hash. Run one preset per day if needed. Set reasoning effort to `low`. Keep context to about 8×500 tokens. |
 | **Live demo runs out of quota** | Daily cap sized to the LLM quota, replay answers for the example questions, and a fallback provider. |
 | **FY2024 vs FY2025 confusion** (nearly identical text) | Context headers, filter extraction during rewriting, a year tag on every citation chip, and year-trap golden items. |
 | **edgartools API changes.** Section keys or `Section.markdown()` output can change between releases, and 6.0 will raise an error where it now returns `None` for unparseable filings. | Pin `edgartools==5.59.1` and record the version in every exported JSON. The export runs once and its output is committed, so new releases only matter if you re-export. |
@@ -495,12 +495,12 @@ SEC_USER_AGENT="Your Name you@example.com" python export.py   # → ../../data/e
 | **Fallback filings are weaker.** Full-document text has no item metadata. | Item filters treat a missing item as a match, and `riskFactorDiff` reports the filing as unavailable. Known issues are listed in the README, and eval results are split by extraction mode. |
 | **Tables have no units field, and risk-factor subheadings may not survive markdown conversion** | Units come from a regex over the table's header rows and the line above; if units are wrong, numbers still verify against XBRL, not table text. If subheadings are lost, add a per-company split rule in the domain config, or chunk Item 1A normally. Check both on export day. |
 | **XBRL quirks.** companyfacts `fy` is the *filing's* fiscal year (a FY2025 10-K repeats FY2024 values with `fy=2025`), and companies tag the same metric with different concepts. | Derive `fiscal_year` from `period_end`. Keep a per-company concept map in the domain config. Load only facts from the corpus filings' accession numbers. |
-| **Local and hosted models behave differently** | The same open weights on both sides. Only hosted runs are published. |
+| **Local and hosted models behave differently** | They are different models since 2026-12-31. Only hosted runs are published, and local can be pointed at Gemini to compare. |
 | **Small golden set gives noisy conclusions** | Paired statistics, confidence intervals, per-category views, and stated limits. |
 | **Judge is unreliable** | A different model family, binary rubrics, published calibration, and deterministic checks first. |
 | **Number verifier mistakes** (units, rounding, numbers computed from two figures) | Normalization rules in the domain. Show "unsupported" (not "wrong"). Computed numbers stay "unsupported" in v1, and a "computed" badge is a stretch goal. |
 | **Serverless limits:** function duration, cold starts, Neon wake-up (~0.5–1 s) | Streaming, pre-warming on page load, a "waking database…" UI state, and `maxDuration` on the route. |
-| **Provider and SDK churn** (Groq model retirements, major AI SDK versions) | Model names live in env vars and package versions are pinned. Providers sit behind interfaces. |
+| **Provider and SDK churn** (model retirements, major AI SDK versions) | Model names live in env vars and package versions are pinned. Providers sit behind interfaces. |
 | **Prompt injection through web results** (C5) | Web content is passed to the model as quoted data only and is never trusted with tool arguments. Sources are labeled. |
 | **Self-hosted Langfuse is heavy** (about 6 containers, alongside a ~14 GB model on 24 GB RAM) | It's an opt-in profile. Langfuse Cloud for dev too is a one-env-var change. |
 
@@ -518,8 +518,8 @@ These change often. The values are as last known and **must be checked**.
 |---|---|
 | Vercel Hobby | **Non-commercial use only**; maximum function duration (Fluid compute); bandwidth and invocation limits |
 | Neon Free | Storage per project (~0.5 GB), monthly compute allowance, scale-to-zero delay, number of branches (CI branch). Neon was acquired by Databricks, so check for plan changes. |
-| Groq | Per-model RPM / RPD / TPM / **TPD** for `gpt-oss-20b` and `llama-3.3-70b`; model retirement schedule |
-| Gemini API | Free-tier RPM/RPD for Flash and `gemini-embedding-001` (cut in 2025); **free-tier inputs may be used to improve Google products** (demo users' questions go to Google; say so in the UI); regional availability |
+| Groq (not used since 2026-12-31; possible judge or fallback) | Free tier for `gpt-oss-20b`, checked 2026-12-31: 10 RPM / 100 RPD / 8K TPM / 200K TPD |
+| Gemini API | Free-tier RPM/RPD for `gemini-3.5-flash-lite` (third parties report about 15 RPM / 500 RPD; Google shows the real values only in AI Studio) and `gemini-embedding-001`; **the terms require a paid plan to serve users in the EEA, UK or Switzerland**; **free-tier inputs may be used to improve Google products** (demo users' questions go to Google; say so in the UI); regional availability |
 | Jina | Free token allowance for new keys; whether the API continues after the Elastic acquisition |
 | Cohere | Trial key monthly call cap (~1,000) and **"not for production"** terms |
 | Langfuse Cloud Hobby | Monthly units (~50k), data retention (~30 days), seats |

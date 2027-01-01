@@ -111,8 +111,8 @@ export function Chat({ examples }: { examples: string[] }) {
           </button>
         </div>
         <footer className="text-xs text-zinc-500 dark:text-zinc-400">
-          Answers come only from the 8 SEC 10-K filings. Questions are sent to Google Gemini and Groq free tiers, which
-          may use them to improve their products.
+          Answers come only from the 8 SEC 10-K filings. Questions are sent to Google Gemini&apos;s free tier,
+          and Google may use them to improve its products.
         </footer>
       </form>
 
