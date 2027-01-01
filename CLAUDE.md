@@ -9,10 +9,6 @@ Muninn RAG: a Next.js RAG app over 8 SEC 10-K filings (GOOGL, META, AMZN, TSLA; 
 1. [PLAN.md](PLAN.md): the design. It's the source of truth.
 2. [plans/c1.md](plans/c1.md): the current checkpoint's tasks. **Follow its session protocol**: do one task at a time, stay within its Scope, run its Check, and wait for the user's review.
 
-## Learning track
-
-`learning/` is a separate track for learning RAG concepts from first principles. Its protocol is in [learning/CURRICULUM.md](learning/CURRICULUM.md). Implementation sessions don't read or change it, and learning sessions don't change app code. It's excluded from `tsconfig.json` and ESLint.
-
 ## Rules
 
 - **`src/core` never imports `src/domains`.** Domains depend on core, never the reverse. Core sees a domain only through the `DomainConfig` interface (PLAN.md §2). An ESLint rule enforces this from T5.
@@ -53,7 +49,6 @@ Add a row whenever a task adds a command.
 | `docker compose --profile observability up -d` | Starts the opt-in Langfuse stack (6 containers) next to `db`. UI: http://localhost:3001, login `dev@example.com` / `muninn-local`, project `muninn-rag-dev`. Uncomment the three `LANGFUSE_*` lines from `.env.example` in `.env.local` to turn tracing on; without them `pnpm ask` prints `tracing off`. | T19 |
 | `docker compose stop langfuse-web langfuse-worker langfuse-clickhouse langfuse-minio langfuse-redis langfuse-postgres` | Stops only the Langfuse containers and keeps `db` running. Traces survive in the `langfuse_*` volumes. | T19 |
 | `pnpm smoke --url <base>` | Posts the 5 questions in `src/domains/sec-10k/smoke.json` to `<base>/api/chat`, one at a time, and prints a PASS/FAIL row for each. PASS means at least one cited source matches the expected company, fiscal year and item; it doesn't check the answer's text. Exits 1 on any FAIL. Needs a running app (locally `pnpm dev`, Docker and Ollama) but no env vars of its own. Each run makes 5 uncached Gemini embedding calls. | T20 |
-| `pnpm dlx tsx learning/labs/<file>.mts` | Runs a learning-track lab (see `learning/labs/README.md`). Add `--env-file=.env.local` for labs that need an API key. | Learning |
 
 ## Conventions
 
